@@ -54,6 +54,11 @@ class TestHostPingmeshCaptureMcpLive(IntegrationTestCase):
                     assert set(tools) == {
                         "exec_shell",
                         "curl_web_test",
+                        "ping_target",
+                        "show_interfaces",
+                        "show_routes",
+                        "ip_route_get",
+                        "show_neighbors",
                         "iperf_test",
                         "active_tcp_probe",
                         "run_pingmesh_snapshot",
@@ -61,6 +66,38 @@ class TestHostPingmeshCaptureMcpLive(IntegrationTestCase):
                         "packet_capture_stop",
                         "packet_capture_inspect",
                     }
+
+                    for name, command, args, evidence in (
+                        ("show_interfaces", "ip -br addr", {}, "lo"),
+                        ("show_routes", "ip route show", {}, "eth0"),
+                        (
+                            "ip_route_get",
+                            "ip route get 127.0.0.1",
+                            {"target": "127.0.0.1"},
+                            "dev lo",
+                        ),
+                        (
+                            "ping_target",
+                            "ping -c 1 127.0.0.1",
+                            {"count": 1, "target": "127.0.0.1"},
+                            "0% packet loss",
+                        ),
+                    ):
+                        tool_output = _text(
+                            await tools[name].ainvoke({"host_name": "pc1", **args})
+                        )
+                        shell_output = _text(
+                            await tools["exec_shell"].ainvoke(
+                                {"host_name": "pc1", "command": command}
+                            )
+                        )
+                        assert evidence in tool_output and evidence in shell_output
+                        if name != "ping_target":
+                            assert tool_output == shell_output
+                    neighbors = _text(
+                        await tools["show_neighbors"].ainvoke({"host_name": "pc1"})
+                    )
+                    assert not neighbors or " dev " in neighbors
 
                     out: dict[str, str] = {}
                     out["hostname"] = _text(

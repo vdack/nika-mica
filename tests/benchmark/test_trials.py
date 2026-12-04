@@ -349,6 +349,11 @@ class TestTrialHelpers:
         assert second["run_id"] == "newid"
         assert second["updated_at"] != first["created_at"] or True
 
+    @pytest.mark.parametrize("old", [{}, {"diagnosis_mode": "native"}])
+    def test_resume_requires_same_diagnosis_mode(self, old: dict) -> None:
+        with pytest.raises(ValueError, match="diagnosis_mode"):
+            merge_run_config(existing=old, proposed={"diagnosis_mode": "cli"})
+
     def test_merge_run_config_rejects_mismatch(self) -> None:
         existing = {
             "benchmark_id": "nika-bench",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shlex
 import uuid
 from typing import Protocol
 
@@ -27,6 +28,20 @@ def ping_exec_timeout(count: int) -> float:
     """Exec budget for ``ping -c count``: ~1 s per probe plus iputils' ~10 s
     linger when no reply arrives, so loss reads as loss, not a timeout."""
     return float(max(int(count), 1)) + 12.0
+
+
+def curl_web_test_command(url: str) -> str:
+    """One timed request, shared by both lab backends and the CLI reference."""
+    return (
+        f"curl --connect-timeout 5 --max-time 10 "
+        f"-w 'namelookup:%{{time_namelookup}}, "
+        f"connect:%{{time_connect}}, "
+        f"appconnect:%{{time_appconnect}}, "
+        f"pretransfer:%{{time_pretransfer}}, "
+        f"starttransfer:%{{time_starttransfer}}, "
+        f"total:%{{time_total}}\\n' "
+        f"-o /dev/null -s -- {shlex.quote(url)}"
+    )
 
 
 def iperf_server_commands(server_args: str = "") -> tuple[str, str]:

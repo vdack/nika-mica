@@ -19,7 +19,20 @@ pytestmark = pytest.mark.contract
 @pytest.mark.asyncio
 async def test_generic_and_specialized_tool_catalog() -> None:
     expected = (
-        (host_mcp, {"exec_shell", "curl_web_test", "iperf_test", "active_tcp_probe"}),
+        (
+            host_mcp,
+            {
+                "exec_shell",
+                "curl_web_test",
+                "iperf_test",
+                "active_tcp_probe",
+                "ping_target",
+                "show_interfaces",
+                "show_routes",
+                "ip_route_get",
+                "show_neighbors",
+            },
+        ),
         (k8s_mcp, {"k8s_list_events"}),
         (frr_mcp, {"frr_get_rpki_status"}),
         (iosxr_mcp, {"iosxr_exec"}),
