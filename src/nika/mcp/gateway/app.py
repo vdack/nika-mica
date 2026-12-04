@@ -27,6 +27,7 @@ from nika.mcp.gateway.middleware import (
 from nika.mcp.gateway.phase import phase_advance_token_matches
 from nika.mcp.gateway.session_registry import advance_phase, get_session
 from nika.mcp.registry import MCP_SERVER_SPECS
+from nika.mcp.gateway.transport import install_gateway_transport
 
 # Host-only secret (see ``phase_advance_token``). The session id alone is known
 # to the agent, so it cannot authorize a jump to the submission context.
@@ -170,6 +171,7 @@ def create_gateway_app(*, backend: str | None = None) -> Starlette:
     global, so callers that may build gateways concurrently must serialize
     this call (see ``McpGatewayManager.start``).
     """
+    install_gateway_transport()
     reset_gateway_mcp_state(backend=backend)
     relax_host_checks = _should_relax_host_checks()
     routes: list = [
