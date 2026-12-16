@@ -230,6 +230,7 @@ class AgentSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     type: str = "byo.langgraph"
+    diagnosis_mode: Literal["native", "tool", "cli"] | None = None
     provider: str = "openai"
     model: str | None = None
     # Inference endpoint for provider=custom; other providers ignore it.

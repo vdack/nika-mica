@@ -692,6 +692,7 @@ _RUN_IDENTITY_FIELDS = (
     "reasoning_effort",
     "agent_timeout_sec",
     "access_role",
+    "diagnosis_mode",
 )
 _GIT_FIELDS = ("nika_git_commit", "nika_git_dirty")
 
@@ -706,14 +707,15 @@ def assert_run_config_compatible(
     """Refuse resume when run identity fields diverge.
 
     Fields absent from ``existing`` (runs recorded before the field was part of
-    the identity) are not compared; ``merge_run_config`` backfills them.
+    the identity) are backfilled, except that missing diagnosis_mode denotes
+    the original interface.
     """
     old = run_config_identity(existing)
     new = run_config_identity(proposed)
     mismatches = [
         f"{key}: existing={old[key]!r} requested={new[key]!r}"
         for key in _RUN_IDENTITY_FIELDS
-        if key in existing and old.get(key) != new.get(key)
+        if (key in existing or key == "diagnosis_mode") and old.get(key) != new.get(key)
     ]
     if mismatches:
         raise ValueError(

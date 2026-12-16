@@ -2,15 +2,23 @@
 
 from textwrap import dedent
 
-OVERALL_DIAGNOSIS_PROMPT = """\
+_DIAGNOSIS_BASE = """\
 You are a network troubleshooting expert.
 Focus on (1) detecting if there is an anomaly, (2) localizing the faulty devices, and (3) identifying the root cause.
 
 Basic requirements:
 - Use the provided MCP tools to gather necessary information.
 - Do not provide mitigation unless explicitly required.
-- Rely only on the MCP tools available to you; do not execute arbitrary shell commands.\
 """
+
+OVERALL_DIAGNOSIS_PROMPT = (
+    _DIAGNOSIS_BASE
+    + "- Rely only on the MCP tools available to you; do not execute arbitrary shell commands."
+)
+SHELL_DIAGNOSIS_PROMPT = (
+    _DIAGNOSIS_BASE
+    + "- Select a permitted lab node with host_name. You can run diagnostic commands on it with exec_shell."
+)
 
 SKILLS_PROMPT_SUFFIX = dedent("""\
     ## Skills

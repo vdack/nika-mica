@@ -239,21 +239,27 @@ def mcp_gateway_for_session(
     if sandbox and bind_host is None:
         bind_host = SANDBOX_GATEWAY_BIND_HOST
     resolved_backend = backend or _resolve_session_backend(scenario_name)
-    manager = start_gateway(host=bind_host, port=port, backend=resolved_backend)
-    if sandbox:
-        set_gateway_agent_url(manager, agent_host=sandbox_agent_host)
     from nika.mcp.registry import select_diagnosis_servers
     from nika.run_config.loader import get_run_config
     from nika.utils.session_store import SessionStore
 
-    access = get_run_config().agent.access
+    settings = get_run_config().agent
+    access = settings.access
     role = access.role
     policy = access.roles[role]
+    if settings.diagnosis_mode is not None:
+        from nika.mcp.diagnosis import diagnosis_interface
+
+        tools, _ = diagnosis_interface(settings)
+        policy = policy.model_copy(update={"tools": tools})
     row = SessionStore().get_session(session_id)
     node_roles = node_roles_for_session(session_id)
     snapshot = policy_snapshot(role=role, policy=policy, node_roles=node_roles)
     session_dir = str(row["session_dir"])
     agent_session_id = str(row.get("agent_session_id") or "").strip() or None
+    manager = start_gateway(host=bind_host, port=port, backend=resolved_backend)
+    if sandbox:
+        set_gateway_agent_url(manager, agent_host=sandbox_agent_host)
     register_session(
         session_id,
         agent_session_id=agent_session_id,

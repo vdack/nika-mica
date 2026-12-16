@@ -9,6 +9,7 @@ agent:
   provider: deepseek
   model: deepseek-v4-flash
   max_steps: 20
+  # diagnosis_mode: native  # native | tool | cli
   # Optional for OpenAI, Anthropic, and supported custom models.
   # DeepSeek ignores this setting.
   # reasoning_effort: medium

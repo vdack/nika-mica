@@ -49,7 +49,15 @@ def start_agent(
 
     apply_custom_provider_env()
 
+    from nika.run_config.loader import get_run_config
+    from nika.remote.config import is_remote_enabled
+
     agent_type = resolve_agent_type(agent_type)
+    mode = get_run_config().agent.diagnosis_mode
+    if mode is not None and (agent_type != "byo.langgraph" or is_remote_enabled()):
+        raise ValueError(
+            "agent.diagnosis_mode requires byo.langgraph and a local MCP gateway"
+        )
     max_steps = resolve_max_steps(max_steps)
     timeout_sec = resolve_agent_timeout()
     reasoning_effort = resolve_reasoning_effort(reasoning_effort)
@@ -83,6 +91,8 @@ def start_agent(
     if llm_provider is not None:
         session.update_session("llm_provider", llm_provider)
     session.update_session("model", model)
+    if mode is not None:
+        session.update_session("diagnosis_mode", mode)
     if reasoning_effort is not None:
         session.update_session("reasoning_effort", reasoning_effort)
     if max_tokens is not None:
@@ -134,8 +144,6 @@ def start_agent(
             flush=True,
         )
     try:
-        from nika.remote.config import is_remote_enabled
-
         if is_remote_enabled():
             from nika.remote.workflows import pull_session_artifacts, remote_mcp_gateway
 

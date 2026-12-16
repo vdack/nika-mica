@@ -5,11 +5,14 @@ from langchain_core.tools.structured import StructuredTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 from agent.byo.langgraph.middleware import TruncationRetryMiddleware
-from agent.utils.template import OVERALL_DIAGNOSIS_PROMPT
+from agent.utils.template import OVERALL_DIAGNOSIS_PROMPT, SHELL_DIAGNOSIS_PROMPT
 from agent.llm.model_factory import load_model
 from agent.utils.mcp_client import load_session_mcp_config
 from agent.utils.mcp_servers import harden_mcp_tools
 from agent.protocols import DIAGNOSIS
+from nika.mcp.diagnosis import diagnosis_interface
+from nika.mcp.registry import DIAGNOSIS_HOST_SERVER
+from nika.run_config.loader import get_run_config
 
 load_dotenv()
 
@@ -30,6 +33,20 @@ class DiagnosisPhase:
         mcp_server_config = load_session_mcp_config(
             session_id, scenario_name, phase=DIAGNOSIS
         )
+        settings = get_run_config().agent
+        self.prompt = OVERALL_DIAGNOSIS_PROMPT
+        self.tool_names = None
+        if settings.diagnosis_mode is not None:
+            self.tool_names, reference = diagnosis_interface(settings)
+            policy = settings.access.roles[settings.access.role]
+            roles = ", ".join(policy.node_roles) or "none"
+            ids = ", ".join(policy.node_ids) or "none"
+            self.prompt = f"{SHELL_DIAGNOSIS_PROMPT}\nAllowed node roles: {roles} (* means all). Additional allowed node IDs: {ids}."
+            if reference:
+                self.prompt += "\nNode command reference:\n" + reference
+            mcp_server_config = {
+                DIAGNOSIS_HOST_SERVER: mcp_server_config[DIAGNOSIS_HOST_SERVER]
+            }
         self.client = MultiServerMCPClient(connections=mcp_server_config)
         self.tools = None
         self.max_steps = max_steps
@@ -42,6 +59,9 @@ class DiagnosisPhase:
 
     async def load_tools(self):
         self.tools: list[StructuredTool] = await self.client.get_tools()
+        if self.tool_names is not None:
+            by_name = {tool.name: tool for tool in self.tools}
+            self.tools = [by_name[name] for name in self.tool_names]
         harden_mcp_tools(self.tools)
         for tool in self.tools:
             tool.handle_tool_error = True
@@ -53,7 +73,7 @@ class DiagnosisPhase:
         # here with an explicit model-call limit.
         agent = create_agent(
             model=self.llm,
-            system_prompt=OVERALL_DIAGNOSIS_PROMPT,
+            system_prompt=self.prompt,
             tools=self.tools,
             name=DIAGNOSIS,
             # after_model hooks run in reverse order: list the retry first so
