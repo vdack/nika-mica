@@ -56,6 +56,11 @@ class TestHostPingmeshCaptureMcpLive(IntegrationTestCase):
                         "curl_web_test",
                         "ping_target",
                         "show_interfaces",
+                        "dns_compare",
+                        "service_status",
+                        "routing_neighbors",
+                        "dhcp_status",
+                        "link_stats",
                         "show_routes",
                         "ip_route_get",
                         "show_neighbors",
@@ -68,7 +73,7 @@ class TestHostPingmeshCaptureMcpLive(IntegrationTestCase):
                     }
 
                     for name, command, args, evidence in (
-                        ("show_interfaces", "ip -br addr", {}, "lo"),
+                        ("show_interfaces", "ip -j addr show", {}, "lo"),
                         ("show_routes", "ip route show", {}, "eth0"),
                         (
                             "ip_route_get",
@@ -92,7 +97,7 @@ class TestHostPingmeshCaptureMcpLive(IntegrationTestCase):
                             )
                         )
                         assert evidence in tool_output and evidence in shell_output
-                        if name != "ping_target":
+                        if name not in {"ping_target", "show_interfaces"}:
                             assert tool_output == shell_output
                     neighbors = _text(
                         await tools["show_neighbors"].ainvoke({"host_name": "pc1"})

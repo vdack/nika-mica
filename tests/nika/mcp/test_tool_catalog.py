@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from nika.mcp.diagnosis import COMMAND_REFERENCE
 from nika.mcp.k8s.server import mcp as k8s_mcp
 from nika.mcp.registry import select_diagnosis_servers
 from nika.mcp.servers.common.host_server import mcp as host_mcp
@@ -28,6 +29,11 @@ async def test_generic_and_specialized_tool_catalog() -> None:
                 "active_tcp_probe",
                 "ping_target",
                 "show_interfaces",
+                "dns_compare",
+                "service_status",
+                "routing_neighbors",
+                "dhcp_status",
+                "link_stats",
                 "show_routes",
                 "ip_route_get",
                 "show_neighbors",
@@ -41,7 +47,11 @@ async def test_generic_and_specialized_tool_catalog() -> None:
         (sdn_mcp, {"sdn_onos_rest"}),
     )
     for server, names in expected:
-        assert {tool.name for tool in await server.list_tools()} == names
+        tools = await server.list_tools()
+        assert {tool.name for tool in tools} == names
+    host_tools = {tool.name: tool for tool in await host_mcp.list_tools()}
+    for name, description in COMMAND_REFERENCE.items():
+        assert host_tools[name].description == description
 
 
 def test_frr_server_only_selected_for_rpki() -> None:

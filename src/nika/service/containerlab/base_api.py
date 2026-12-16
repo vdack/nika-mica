@@ -8,6 +8,7 @@ from typing import Literal
 
 from nika.runtime.base import LabRuntime
 from nika.service.lab.reachability import PingReachabilityMixin
+from nika.service.lab.diagnostics import DiagnosticsMixin
 from nika.service.shell import (
     ShellResolver,
     iperf_server_commands,
@@ -16,7 +17,7 @@ from nika.service.shell import (
 )
 
 
-class ContainerlabBaseAPI(PingReachabilityMixin):
+class ContainerlabBaseAPI(DiagnosticsMixin, PingReachabilityMixin):
     """Host exec API compatible with KatharaBaseAPI callers for Containerlab labs."""
 
     backend = "containerlab"

@@ -16,6 +16,7 @@ from nika.runtime.shared.execution import merge_exec_output
 from nika.runtime.spec import MachineInventory, NodeRole
 from nika.service.kathara.docker_utils import link_members, link_neighbors
 from nika.service.lab.reachability import PingReachabilityMixin
+from nika.service.lab.diagnostics import DiagnosticsMixin
 from nika.service.lab.semantic_mixin import SemanticOpsMixin
 from nika.service.lab.tc_api import TCMixin
 from nika.service.shell import (
@@ -58,7 +59,9 @@ def _static_lab_from_session(session_meta: dict | None, lab_name: str) -> "Lab |
     return net_env.lab
 
 
-class KatharaBaseAPI(TCMixin, SemanticOpsMixin, PingReachabilityMixin):
+class KatharaBaseAPI(
+    DiagnosticsMixin, TCMixin, SemanticOpsMixin, PingReachabilityMixin
+):
     """
     Base interfaces to interact with the Kathara.
     """

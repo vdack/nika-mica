@@ -1,11 +1,11 @@
 import re
 from ipaddress import IPv4Address
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field
 from mcp.server.fastmcp import FastMCP
 
-from nika.mcp.diagnosis import PING, INTERFACES, ROUTES, ROUTE_GET, NEIGHBORS
+from nika.mcp.diagnosis import COMMAND_REFERENCE, PING, ROUTES, ROUTE_GET, NEIGHBORS
 from nika.service.shell import ping_exec_timeout
 from nika.mcp.session_context import get_lab_api, get_lab_runtime
 from nika.utils.errors import safe_tool
@@ -16,7 +16,7 @@ mcp = FastMCP(
 
 
 @safe_tool
-@mcp.tool()
+@mcp.tool(description=COMMAND_REFERENCE["curl_web_test"])
 def curl_web_test(
     host_name: str,
     url: str,
@@ -96,7 +96,7 @@ def exec_shell(host_name: str, command: str, timeout: float = 10) -> str:
 
 
 @safe_tool
-@mcp.tool()
+@mcp.tool(description=COMMAND_REFERENCE["ping_target"])
 def ping_target(
     host_name: str, target: str, count: Annotated[int, Field(ge=1, le=20)] = 4
 ) -> str:
@@ -111,28 +111,87 @@ def ping_target(
 
 
 @safe_tool
-@mcp.tool()
-def show_interfaces(host_name: str) -> str:
-    """List interface states and addresses on a lab node."""
-    return get_lab_api().exec_cmd(host_name, INTERFACES)
+@mcp.tool(description=COMMAND_REFERENCE["show_interfaces"])
+def show_interfaces(
+    host_name: str, interface: str | None = None, detail: bool = False
+) -> str:
+    """List interface state, carrier, MTU and address facts on a lab node."""
+    return get_lab_api().show_interfaces(host_name, interface, detail)
 
 
 @safe_tool
-@mcp.tool()
+@mcp.tool(description=COMMAND_REFERENCE["dns_compare"])
+def dns_compare(
+    host_name: str,
+    name: str,
+    server: str | None = None,
+    qtype: str = "A",
+) -> str:
+    """Compare the node's configured DNS path with an explicitly selected server."""
+    return get_lab_api().dns_compare(host_name, name, server, qtype)
+
+
+@safe_tool
+@mcp.tool(description=COMMAND_REFERENCE["service_status"])
+def service_status(
+    host_name: str,
+    service: str,
+    port: Annotated[int | None, Field(ge=1, le=65535)] = None,
+    transport: Literal["tcp", "udp"] | None = None,
+) -> str:
+    """Report process visibility and matching local listeners without changing state."""
+    return get_lab_api().service_status(host_name, service, port, transport)
+
+
+@safe_tool
+@mcp.tool(description=COMMAND_REFERENCE["routing_neighbors"])
+def routing_neighbors(
+    host_name: str,
+    protocol: Literal["bgp", "ospf"],
+    peer: str | None = None,
+) -> str:
+    """Report BGP or OSPF daemon and neighbor/session facts."""
+    return get_lab_api().routing_neighbors(host_name, protocol, peer)
+
+
+@safe_tool
+@mcp.tool(description=COMMAND_REFERENCE["dhcp_status"])
+def dhcp_status(
+    host_name: str,
+    interface: str | None = None,
+    role: Literal["client", "relay", "server"] = "client",
+) -> str:
+    """Report read-only DHCP client, relay or server evidence."""
+    return get_lab_api().dhcp_status(host_name, interface, role)
+
+
+@safe_tool
+@mcp.tool(description=COMMAND_REFERENCE["link_stats"])
+def link_stats(
+    host_name: str,
+    interface: str,
+    interval: Annotated[float | None, Field(gt=0, le=10)] = None,
+) -> str:
+    """Report link counters, carrier, speed and queue facts, optionally as a delta."""
+    return get_lab_api().link_stats(host_name, interface, interval)
+
+
+@safe_tool
+@mcp.tool(description=COMMAND_REFERENCE["show_routes"])
 def show_routes(host_name: str) -> str:
     """Show the IPv4 main routing table on a lab node."""
     return get_lab_api().exec_cmd(host_name, ROUTES)
 
 
 @safe_tool
-@mcp.tool()
+@mcp.tool(description=COMMAND_REFERENCE["ip_route_get"])
 def ip_route_get(host_name: str, target: IPv4Address) -> str:
     """Show the route a lab node selects for an IPv4 destination."""
     return get_lab_api().exec_cmd(host_name, ROUTE_GET.format(target=target))
 
 
 @safe_tool
-@mcp.tool()
+@mcp.tool(description=COMMAND_REFERENCE["show_neighbors"])
 def show_neighbors(host_name: str) -> str:
     """List a lab node's neighbor cache with link-layer addresses and reachability states."""
     return get_lab_api().exec_cmd(host_name, NEIGHBORS)
