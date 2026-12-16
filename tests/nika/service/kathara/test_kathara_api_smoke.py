@@ -26,3 +26,16 @@ class KatharaCampusLanApiSmoke(KatharaScenarioApiSmokeTest):
     SCENARIO = "campus_lan"
     ENV_RUN_ARGS: ClassVar[list[str]] = ["-s", "s"]
     PROBE_HOST = CAMPUS_PROBE
+
+    def test_curl_downloads_compressed_catalog(self) -> None:
+        api = self._host_api()
+        size = api.exec_cmd(
+            "web_server_0", "stat -c %s /var/www/packages/catalog.txt.gz"
+        )
+        result = api.curl_web_test(
+            self.PROBE_HOST, "https://web0.local/packages/catalog.txt", times=1
+        )
+        assert "http_code:200" in result
+        assert "content_encoding:gzip" in result
+        assert f"size_download:{int(size)}," in result
+        assert "exitcode:0" in result

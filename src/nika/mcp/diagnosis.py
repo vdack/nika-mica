@@ -16,7 +16,11 @@ COMMAND_REFERENCE = {
     "show_routes": f"{ROUTES} (IPv4 main routing table)",
     "ip_route_get": f"{ROUTE_GET} (route selected for an IPv4 destination)",
     "show_neighbors": f"{NEIGHBORS} (neighbor addresses and reachability states)",
-    "curl_web_test": f"{curl_web_test_command('{url}')} (repeat on the same node, default 5 requests)",
+    "curl_web_test": (
+        f"{curl_web_test_command('{url}')} "
+        "(repeat on the same node, default 5 requests; omit --compressed for uncompressed "
+        "requests; set exec_shell timeout to --max-time + 5 seconds per request)"
+    ),
 }
 
 

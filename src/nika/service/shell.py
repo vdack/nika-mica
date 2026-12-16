@@ -30,17 +30,44 @@ def ping_exec_timeout(count: int) -> float:
     return float(max(int(count), 1)) + 12.0
 
 
-def curl_web_test_command(url: str) -> str:
-    """One timed request, shared by both lab backends and the CLI reference."""
+def curl_web_test_command(
+    url: str, *, compressed: bool = True, timeout: int = 10
+) -> str:
+    """Build one timed request for both lab backends and the CLI reference."""
+    if not isinstance(timeout, int) or timeout < 1:
+        raise ValueError("timeout must be a positive integer in seconds")
+    encoding = " --compressed" if compressed else ""
     return (
-        f"curl --connect-timeout 5 --max-time 10 "
-        f"-w 'namelookup:%{{time_namelookup}}, "
-        f"connect:%{{time_connect}}, "
-        f"appconnect:%{{time_appconnect}}, "
-        f"pretransfer:%{{time_pretransfer}}, "
-        f"starttransfer:%{{time_starttransfer}}, "
-        f"total:%{{time_total}}\\n' "
-        f"-o /dev/null -s -- {shlex.quote(url)}"
+        f"curl{encoding} --connect-timeout 5 --max-time {timeout:d} "
+        "-w 'namelookup:%{time_namelookup}, "
+        "connect:%{time_connect}, "
+        "appconnect:%{time_appconnect}, "
+        "pretransfer:%{time_pretransfer}, "
+        "starttransfer:%{time_starttransfer}, "
+        "total:%{time_total}, "
+        "http_code:%{http_code}, "
+        "content_encoding:%header{content-encoding}, "
+        "size_download:%{size_download}, "
+        "exitcode:%{exitcode}\\n' "
+        f"-o /dev/null -sS --globoff -- {shlex.quote(url)}"
+    )
+
+
+def run_curl_web_test(
+    exec_cmd: ExecFn,
+    host_name: str,
+    url: str,
+    times: int,
+    *,
+    compressed: bool,
+    timeout: int,
+) -> str:
+    if times < 1:
+        raise ValueError("times must be positive")
+    command = curl_web_test_command(url, compressed=compressed, timeout=timeout)
+    # Let curl report partial downloads and exit code 28 before exec times out.
+    return "\n".join(
+        exec_cmd(host_name, command, timeout=timeout + 5).strip() for _ in range(times)
     )
 
 
@@ -60,7 +87,7 @@ def iperf_server_commands(server_args: str = "") -> tuple[str, str]:
 
 
 class ExecFn(Protocol):
-    def __call__(self, node: str, cmd: str, *, timeout: float = 10.0) -> str: ...
+    def __call__(self, node: str, cmd: str, /, *, timeout: float = 10.0) -> str: ...
 
 
 class ShellResolver:

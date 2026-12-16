@@ -10,9 +10,9 @@ from nika.runtime.base import LabRuntime
 from nika.service.lab.reachability import PingReachabilityMixin
 from nika.service.shell import (
     ShellResolver,
-    curl_web_test_command,
     iperf_server_commands,
     ping_exec_timeout,
+    run_curl_web_test,
 )
 
 
@@ -108,12 +108,18 @@ class ContainerlabBaseAPI(PingReachabilityMixin):
     def tc_show_statistics(self, host_name: str, intf_name: str) -> str:
         return self.exec_cmd(host_name, f"tc -s qdisc show dev {intf_name}")
 
-    def curl_web_test(self, host_name: str, url: str, times: int = 5) -> str:
-        command = curl_web_test_command(url)
-        res = ""
-        for _ in range(times):
-            res += self.exec_cmd(host_name, command) + "\n"
-        return res.strip()
+    def curl_web_test(
+        self,
+        host_name: str,
+        url: str,
+        times: int = 5,
+        *,
+        compressed: bool = True,
+        timeout: int = 10,
+    ) -> str:
+        return run_curl_web_test(
+            self.exec_cmd, host_name, url, times, compressed=compressed, timeout=timeout
+        )
 
     def iperf_test(
         self,

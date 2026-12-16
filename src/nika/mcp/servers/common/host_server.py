@@ -17,9 +17,26 @@ mcp = FastMCP(
 
 @safe_tool
 @mcp.tool()
-def curl_web_test(host_name: str, url: str, times: int = 5) -> str:
-    """Curl a URL repeatedly and return timing statistics (lookup, connect, TTFB, total)."""
-    return get_lab_api().curl_web_test(host_name=host_name, url=url, times=times)
+def curl_web_test(
+    host_name: str,
+    url: str,
+    times: Annotated[int, Field(ge=1)] = 5,
+    compressed: bool = True,
+    timeout: Annotated[int, Field(ge=1)] = 10,
+) -> str:
+    """Fetch a URL repeatedly with a per-request timeout in seconds.
+
+    Request compression by default. Set compressed=false to compare uncompressed
+    transfers. Return phase timings, HTTP status, Content-Encoding (blank if absent),
+    downloaded bytes and curl exit code for each request.
+    """
+    return get_lab_api().curl_web_test(
+        host_name=host_name,
+        url=url,
+        times=times,
+        compressed=compressed,
+        timeout=timeout,
+    )
 
 
 @safe_tool

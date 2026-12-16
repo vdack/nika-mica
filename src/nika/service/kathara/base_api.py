@@ -20,9 +20,9 @@ from nika.service.lab.semantic_mixin import SemanticOpsMixin
 from nika.service.lab.tc_api import TCMixin
 from nika.service.shell import (
     ShellResolver,
-    curl_web_test_command,
     iperf_server_commands,
     ping_exec_timeout,
+    run_curl_web_test,
 )
 
 # systemctl start/stop/restart return once the job is queued or done; poll
@@ -435,15 +435,18 @@ class KatharaBaseAPI(TCMixin, SemanticOpsMixin, PingReachabilityMixin):
         command = f"ethtool {interface} {args}"
         return self.exec_cmd(host_name, command)
 
-    def curl_web_test(self, host_name: str, url: str, times: int = 5) -> str:
-        """
-        Perform a curl web test to a URL for several times and return timing statistics.
-        """
-        command = curl_web_test_command(url)
-        res = ""
-        for _ in range(times):
-            res += self.exec_cmd(host_name, command) + "\n"
-        return res.strip()
+    def curl_web_test(
+        self,
+        host_name: str,
+        url: str,
+        times: int = 5,
+        *,
+        compressed: bool = True,
+        timeout: int = 10,
+    ) -> str:
+        return run_curl_web_test(
+            self.exec_cmd, host_name, url, times, compressed=compressed, timeout=timeout
+        )
 
     def ps(self, host_name: str, args: str = "aux") -> str:
         """
